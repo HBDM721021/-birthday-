@@ -842,7 +842,7 @@ var stage = $("stage");
 var renderer = new THREE.WebGLRenderer({antialias:true, alpha:false, powerPreference:"high-performance"});
 var PR = Math.min(window.devicePixelRatio || 1, 2);
 renderer.setPixelRatio(PR);
-renderer.setClearColor(0x03050f, 1);
+renderer.setClearColor(0x000000, 1);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.06;
 renderer.shadowMap.enabled = false; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1420,6 +1420,7 @@ var FW = (function(){
 window.__fw = FW;
 
 /* --- effects toggles --- */
+var BK = {bokeh:0, streak:0, sparkle:1, stars:0}; // 背景布：0=纯黑（光斑/光带已关闭）
 var fx = {galaxy:false, snow:false, meteor:false, halo:false}, fxLevel = {galaxy:0, snow:0, meteor:0, halo:0};
 Array.prototype.forEach.call(document.querySelectorAll(".bar button"), function(b){
   b.addEventListener("click", function(e){ e.stopPropagation(); var k = b.getAttribute("data-fx"); fx[k] = !fx[k]; b.classList.toggle("on", fx[k]); });
@@ -1560,7 +1561,7 @@ function frame(){
     sp.material.rotation = isBody ? -sway*.06 : 0;
     sp.material.opacity = b[3]*flameLevel*(isBody ? 1 : (.85+.15*fl));
     sp.visible = flameLevel > .01; });
-  flameLight.intensity = 2.6*flameLevel*fl; topGlow.material.opacity = (composer ? .2 : .45)*(.35+.65*flameLevel); shadeMat.uniforms.uFlame.value = flameLevel; for (i=0;i<streaks.length;i++) streaks[i].material.opacity = streaks[i].userData.op*(.8+.2*Math.sin(time*.4+i))*dimK;
+  flameLight.intensity = 2.6*flameLevel*fl; topGlow.material.opacity = (composer ? .2 : .45)*(.35+.65*flameLevel); shadeMat.uniforms.uFlame.value = flameLevel; for (i=0;i<streaks.length;i++) streaks[i].material.opacity = streaks[i].userData.op*(.8+.2*Math.sin(time*.4+i))*dimK*BK.streak;
   candle.material.emissiveIntensity = .06*flameLevel;
   emberT = Math.max(0, emberT - dt); ember.material.opacity = Math.min(1, emberT*.6)*(.7+.3*Math.sin(time*20)); ember.visible = emberT > 0;
   if (bloomPass) bloomPass.strength = BLOOM_BASE*(.75 + .25*flameLevel);
@@ -1595,8 +1596,8 @@ function frame(){
   // galaxy
   galaxy.material.uniforms.uOpacity.value = fxLevel.galaxy*dimK; galaxy.visible = nebula.visible = fxLevel.galaxy > .01; nebula.material.uniforms.uOpacity.value = fxLevel.galaxy*dimK;
   dust.material.uniforms.uOpacity.value = fxLevel.galaxy*.9*dimK; dust.visible = galaxy.visible;
-  orbs.material.uniforms.uOpacity.value = dimK*dimK; sparks.material.uniforms.uOpacity.value = dimK;
-  stars.material.uniforms.uOpacity.value = 1 - fwDim;
+  orbs.material.uniforms.uOpacity.value = dimK*dimK*BK.bokeh; orbs.visible = BK.bokeh > .001; sparks.material.uniforms.uOpacity.value = dimK*BK.sparkle;
+  stars.material.uniforms.uOpacity.value = (1 - fwDim)*BK.stars;
   galaxyG.rotation.y = Math.sin(time*.05)*.15;
 
   // snow
